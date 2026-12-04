@@ -1,0 +1,131 @@
+diff --git a/tools/build_image.sh b/tools/build_image.sh
+index 9e2c656..b15c573 100644
+--- a/tools/build_image.sh
++++ b/tools/build_image.sh
+@@ -157,10 +157,64 @@ sudo touch $ROOT/boot/solaris/timestamp.cache
+ sudo tee $ROOT/boot/conf.d/00-aarch64-defaults.conf > /dev/null <<'EOF'
+ bootfile="/platform/${IMPLARCH}/kernel/${ISADIR}/unix;/platform/${BASEARCH}/kernel/${ISADIR}/unix"
+ console="${default-uart-name},text"
+-boot-args="-vm verbose"
++boot-args="-m verbose"
+ EOF
+ 
+ sudo zfs snapshot $DATASET@image
+ mkdir -p out
+ sudo zfs send $DATASET@image | pv > out/illumos.zfs
+ 
++
++# Optional RAM-disk root (SPARK_RAMDISK=1): a UFS image of the whole root,
++# loaded by loader(7) in place of the boot archive and mounted as /.
++if [[ -n "$SPARK_RAMDISK" ]]; then
++	print "Building RAM-disk root"
++	RD=$WORKDIR/out/ramdisk.ufs
++	RDMNT=/tmp/spark-rd.$$
++
++	sudo sed -i -e '/\/swap/d' $ROOT/etc/vfstab
++	echo "/devices/ramdisk:a	-	/	ufs	-	no	nologging" | \
++	    sudo tee -a $ROOT/etc/vfstab >/dev/null
++	sudo sed -i -e '/^DUMPADM_/d' $ROOT/etc/dumpadm.conf
++	sudo rm -f $ROOT/platform/armv8/aarch64/boot_archive*
++	sudo rm -f $ROOT/reconfigure
++
++	# Bring up every physical link with DHCP and report on the console.
++	sudo tee $ROOT/etc/rc3.d/S99sparknet > /dev/null <<'EOS'
++#!/bin/sh
++case "$1" in start) ;; *) exit 0 ;; esac
++(
++	echo "sparknet: links:"
++	/usr/sbin/dladm show-phys
++	for l in `/usr/sbin/dladm show-phys -p -o link`; do
++		/usr/sbin/ipadm create-if $l
++		/usr/sbin/ipadm create-addr -T dhcp -w 30 $l/v4
++	done
++	echo "sparknet: addresses:"
++	/usr/sbin/ipadm show-addr
++	/usr/bin/svcs -H ssh
++) > /dev/console 2>&1
++EOS
++	sudo chmod 755 $ROOT/etc/rc3.d/S99sparknet
++	sudo mkdir -p $ROOT/root/.ssh
++	sudo cp "${SPARK_AUTHORIZED_KEYS:?set to a public key file}" $ROOT/root/.ssh/authorized_keys
++	sudo chmod 700 $ROOT/root/.ssh
++	sudo chmod 600 $ROOT/root/.ssh/authorized_keys
++
++	bytes=$(zfs get -Hp -o value logicalreferenced $DATASET)
++	kb=$(( (bytes / 1024 * 13 / 10 + 131072 + 1023) / 1024 * 1024 ))
++	rm -f $RD $RD.gz
++	mkfile ${kb}k $RD
++	LOFI=$(sudo lofiadm -a $RD)
++	sudo newfs -m 0 ${LOFI/lofi/rlofi} < /dev/null
++	mkdir -p $RDMNT
++	sudo mount -F ufs -o nologging $LOFI $RDMNT
++	(cd $ROOT && sudo find . -mount -depth -print | \
++	    sudo cpio -pdum $RDMNT 2>&1 | tail -2)
++	df -k $RDMNT | tail -1
++	sudo umount $RDMNT
++	sudo lofiadm -d $RD
++	rmdir $RDMNT
++	gzip -1 -c $RD > $RD.gz
++	ls -l $RD $RD.gz
++fi
+diff --git a/tools/build_spark_usb.sh b/tools/build_spark_usb.sh
+new file mode 100644
+index 0000000..365ef91
+--- /dev/null
++++ b/tools/build_spark_usb.sh
+@@ -0,0 +1,55 @@
++#!/bin/ksh93
++# Build a FAT-only USB image: loader(7), the kernel and a RAM-disk root.
++set -e
++
++if [[ ! -f Makefile || ! -d illumos-gate ]]; then
++	print -u2 "$0 should be run from the root of arm64-gate"
++	exit 2
++fi
++
++PROTO=$PWD/illumos-gate/proto/root_aarch64
++RD=$PWD/out/ramdisk.ufs.gz
++DISK=$PWD/out/spark-usb.img
++POOL=sparkusb
++MNT=/mnt
++
++[[ -f $RD ]] || { print -u2 "no $RD; run build_image.sh with SPARK_RAMDISK=1"; exit 2; }
++
++rd_mb=$(( $(ls -l $RD | awk '{print $5}') / 1048576 ))
++esp_mb=$(( rd_mb + 300 ))
++disk_mb=$(( esp_mb + 300 ))
++
++rm -f $DISK
++mkfile ${disk_mb}m $DISK
++BLK=$(sudo lofiadm -la $DISK)
++RAW=${BLK/dsk/rdsk}
++
++# zpool create -B is the simplest way here to get a GPT with an ESP.
++sudo zpool create -f -B -o bootsize=${esp_mb}M -t $POOL -m none $POOL ${BLK%p0}
++sudo zpool export $POOL
++
++yes | sudo mkfs -F pcfs -o fat=32,b=SPARK ${RAW/p0/s0}
++sudo mount -F pcfs ${BLK/p0/s0} $MNT
++
++sudo mkdir -p $MNT/EFI/BOOT
++sudo cp $PROTO/boot/loader64.efi $MNT/EFI/BOOT/bootaa64.efi
++sudo cp -r $PROTO/boot $MNT/
++sudo rm -f $MNT/boot/loader64.efi
++sudo mkdir -p "$MNT/platform/ARMH,sbbr/kernel/aarch64" $MNT/platform/armv8/aarch64
++sudo cp "$PROTO/platform/ARMH,sbbr/kernel/aarch64/unix" \
++    "$MNT/platform/ARMH,sbbr/kernel/aarch64/unix"
++sudo cp $RD $MNT/platform/armv8/aarch64/boot_archive
++
++sudo mkdir -p $MNT/boot/conf.d
++sudo tee $MNT/boot/conf.d/00-aarch64-defaults.conf > /dev/null <<'EOC'
++bootfile="/platform/${IMPLARCH}/kernel/${ISADIR}/unix;/platform/${BASEARCH}/kernel/${ISADIR}/unix"
++console="${default-uart-name},text"
++boot-args="-m verbose"
++fstype="ufs"
++bootpath="/ramdisk:a"
++EOC
++
++df -k $MNT | tail -1
++sudo umount $MNT
++sudo lofiadm -d $DISK
++ls -l $DISK
