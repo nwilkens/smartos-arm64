@@ -8,6 +8,10 @@ This repository holds the build scripts, patches for the bootstrap tree, and
 notes. The kernel and driver source lives in the repositories listed under
 "Source trees".
 
+A 45 second clip of the system running is in
+[media/smartos-dgx-spark.mp4](media/smartos-dgx-spark.mp4). The command
+output in it was captured from the machine.
+
 ## Status
 
 Experimental. Single-tenant only. Do not use it for anything that matters.
@@ -22,12 +26,22 @@ Working on the DGX Spark:
 - A `joyent-minimal` zone installs and boots on a memory-backed pool.
 - The Rust rewrites of the SmartOS tools (`vmadm`, `imgadm` and others)
   cross-compile and run.
+- `smmu`, a new Arm SMMUv3 driver, with stage 1 translation and PCIe ATS for
+  a selected device. See [docs/smmu.md](docs/smmu.md).
+- The GB10 GPU initializes under the illumos port of NVIDIA's open kernel
+  modules, behind the SMMU, and answers queries from user space. See
+  [docs/gpu.md](docs/gpu.md).
+- `nvsmi`, a small tool in Rust that queries the NVIDIA driver directly.
 
 Not working or not started:
 
-- GPU. The NVIDIA open kernel modules load and attach; the GPU firmware boot
-  does not complete. See [docs/gpu.md](docs/gpu.md).
-- SMMUv3 (the Arm IOMMU). A driver is in progress.
+- GPU workloads. Only the core `nvidia` module has been run; `nvidia_modeset`
+  and `nvidia_uvm` have not been tried on arm64, and there is no CUDA or
+  other user space for illumos on Arm.
+- The SMMU for any device other than the GPU. NVMe and Ethernet still run
+  with their SMMU left as the firmware set it.
+- The four ConnectX-7 ports. `mlxcx` is not built for arm64 and does not list
+  the ConnectX-7.
 - USB (the xHCI controllers are ACPI platform devices with no driver).
 - Persistent storage and a real `zones` pool.
 - Kernel DTrace on arm64.
@@ -45,8 +59,8 @@ Known shortcuts in the kernel tree are listed in
 | arm64 port of illumos (upstream of this work) | `richlowe/illumos-gate`, branch `arm64-gate` |
 | ACPI platform support for the port | `r1mikey/illumos-gate` |
 | Bootstrap, toolchain and sysroot | `richlowe/arm64-gate` |
-| Kernel for this work | `nwilkens/illumos-joyent` (branches to be published) |
-| NVIDIA open kernel modules, illumos port | not yet published |
+| Kernel for this work, including `rtge` and `smmu` | `nwilkens/illumos-joyent` (branches to be published) |
+| NVIDIA open kernel modules, illumos port, and `nvsmi` | not yet published |
 | SmartOS tools in Rust | `nwilkens/smartos-live`, branch `rust-node-eradication` |
 
 ## Layout
@@ -55,6 +69,7 @@ Known shortcuts in the kernel tree are listed in
   [docs/building.md](docs/building.md).
 - `patches/` changes to `richlowe/arm64-gate` that are not upstream.
 - `docs/` build steps, hardware notes, status of each area.
+- `media/` the clip.
 
 ## Licence
 

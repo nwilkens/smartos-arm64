@@ -11,3 +11,4 @@ Shortcuts taken to get the system up. Each needs a real fix.
 | RAM-disk root from a UFS image | No persistent storage is used yet | SmartOS live image |
 | Root SSH key and DHCP script in the image | Bring-up access | Normal SmartOS configuration |
 | `zones` pool on a memory-backed device | The internal NVMe holds the installed OS and is left alone | Real pool once storage is settled |
+| NVIDIA modules and firmware copied in and loaded by hand after boot | They are not part of the image | Package them |

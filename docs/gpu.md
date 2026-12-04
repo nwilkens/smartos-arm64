@@ -3,32 +3,78 @@
 The GB10's GPU is a PCI device with no video memory of its own. All GPU
 memory is system memory.
 
-The driver is the illumos port of NVIDIA's open kernel modules, built for
-aarch64. Changes needed so far:
+The driver is the illumos port of NVIDIA's open kernel modules (615.71.09),
+built for aarch64.
 
+## What works
+
+- The `nvidia` module loads and attaches.
+- Opening the device boots the GPU's firmware and the driver initializes
+  (`RmInitAdapter succeeded`).
+- A user space client can query it. Output of `nvsmi` on the machine:
+
+  ```
+  driver       615.71.09
+
+  GPU 0x100  PCI 0000:01:00
+    product      NVIDIA GB10
+    memory       n/a (no framebuffer, the GPU uses system memory)
+    temperature  41 C
+    utilisation  gpu 1%  memory 0%
+    processes    1
+      pid 101625   0 MiB  (nvsmi)
+  ```
+
+## What does not
+
+- No workload has run on the GPU.
+- `nvidia_modeset` and `nvidia_uvm` have not been loaded on arm64.
+- NVIDIA ships no user space for illumos on Arm, and lx zones do not exist on
+  arm64, so Linux binaries cannot be used.
+
+## Why it needed an SMMU driver
+
+The GB10's security processor does not read its boot image from the address
+the driver hands it. It asks the IOMMU to translate that address first, with
+a PCIe ATS translation request. With the SMMU off, or on in bypass, nothing
+answers, and the firmware rejects the boot command with an error code the
+open source does not define.
+
+With the GPU's stream in stage 1 translation and ATS enabled, the firmware
+boots. Linux on this machine runs with `iommu.passthrough=0` for the same
+reason.
+
+This was found by running the new SMMU driver in bypass: the refused
+translation requests show up as `F_BAD_ATS_TREQ` events for the GPU's stream
+at the address of the boot image.
+
+## Changes to the driver
+
+None to the resource manager's source. All changes are in the illumos OS
+layer (`kernel-illumos/`) and two makefiles:
+
+- Build for aarch64; map and copy device memory correctly for Arm; no I/O
+  ports.
 - Accept a GPU with one BAR. The Linux driver calls this a Tegra PCI iGPU and
   skips the framebuffer BAR checks for it.
-- Give the firmware heap physically contiguous memory when no IOMMU
-  translates for the device. The driver passes the heap to the firmware as a
-  base and a size and expects the IOMMU to make it contiguous.
 - Read PCI configuration space through the device's root complex, and only on
   buses the host bridge decodes.
 - Find NVSwitch devices on the driver's instance list. Walking the device
   tree from attach deadlocks.
+- Allocate memory without an address limit when an IOMMU remaps the device.
 
-## Where it stops
+The driver detects IOMMU remapping by itself at attach, by binding a page and
+comparing the address it gets with the physical address.
 
-`/dev/nvidia0` attaches. Opening it starts the firmware boot, and the GPU's
-security processor rejects the boot command with an error code the open
-source does not define.
+## nvsmi
 
-The same driver version initializes the GPU under Linux on the same machine,
-so the cause is on the illumos side. Ruled out by test: memory above 4 GB,
-the SMMU blocking the device, the choice of firmware image, CPU cache
-contents, and ACPI methods.
+A small tool in Rust that talks to the driver's control interface directly.
+Bindings are generated from the driver's own headers at build time, with
+compile-time checks on every structure passed to the driver. It builds for
+x86-64 and aarch64.
 
-The remaining difference is that Linux runs the GPU behind the SMMU with
-translation, and illumos has no SMMU driver. An SMMUv3 driver is in progress.
+A client has to hold the GPU's own device node open before the driver lets it
+create a device object. Linux enforces the same rule.
 
 ## Firmware
 

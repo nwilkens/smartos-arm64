@@ -51,6 +51,9 @@ host: both use a lot of `/tmp`.
    then reboot. A one-shot boot entry means a failed boot returns to the
    installed OS by itself.
 
+To run the GPU, add the SMMU boot properties from [smmu.md](smmu.md) to
+`boot/conf.d/` on the stick, then load the NVIDIA modules after boot.
+
 The Spark has no reachable serial port and no BMC. The kernel arms the SBSA
 watchdog from early boot, so a hang resets the machine. The loader variable
 `spark_wdt` sets the timeout in seconds per stage; 0 disables it.
