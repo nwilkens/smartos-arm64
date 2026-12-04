@@ -32,6 +32,7 @@ Working on the DGX Spark:
   modules, behind the SMMU, and answers queries from user space. See
   [docs/gpu.md](docs/gpu.md).
 - `nvsmi`, a small tool in Rust that queries the NVIDIA driver directly.
+  Source in [tools/nvsmi](tools/nvsmi).
 
 Not working or not started:
 
@@ -60,7 +61,8 @@ Known shortcuts in the kernel tree are listed in
 | ACPI platform support for the port | `r1mikey/illumos-gate` |
 | Bootstrap, toolchain and sysroot | `richlowe/arm64-gate` |
 | Kernel for this work, including `rtge` and `smmu` | `nwilkens/illumos-joyent` (branches to be published) |
-| NVIDIA open kernel modules, illumos port, and `nvsmi` | not yet published |
+| NVIDIA open kernel modules, illumos port | not yet published |
+| `nvsmi` | [tools/nvsmi](tools/nvsmi) in this repository |
 | SmartOS tools in Rust | `nwilkens/smartos-live`, branch `rust-node-eradication` |
 
 ## Layout
@@ -69,9 +71,11 @@ Known shortcuts in the kernel tree are listed in
   [docs/building.md](docs/building.md).
 - `patches/` changes to `richlowe/arm64-gate` that are not upstream.
 - `docs/` build steps, hardware notes, status of each area.
+- `tools/nvsmi/` the GPU query tool.
 - `media/` the clip.
 
 ## Licence
 
 CDDL 1.0, the same as smartos-live. See [LICENSE](LICENSE). Patches carry the
-licence of the tree they apply to.
+licence of the tree they apply to. `tools/nvsmi` is MIT, like the driver tree
+it belongs to; each of its files says so.

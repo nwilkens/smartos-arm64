@@ -69,6 +69,7 @@ comparing the address it gets with the physical address.
 ## nvsmi
 
 A small tool in Rust that talks to the driver's control interface directly.
+Source: [tools/nvsmi](../tools/nvsmi).
 Bindings are generated from the driver's own headers at build time, with
 compile-time checks on every structure passed to the driver. It builds for
 x86-64 and aarch64.
