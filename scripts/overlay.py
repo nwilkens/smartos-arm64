@@ -11,6 +11,10 @@
 #
 
 #
+# Copyright 2026 Edgecast Cloud LLC.
+#
+
+#
 # Copy parts of a proto area over a mounted root image.  Run as root.
 #
 #	overlay.py <proto> <root> <dir>...

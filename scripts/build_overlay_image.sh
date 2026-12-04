@@ -11,6 +11,10 @@
 #
 
 #
+# Copyright 2026 Edgecast Cloud LLC.
+#
+
+#
 # Build a bootable image for the spark-joyent tree without IPS packages:
 # take the RAM-disk root that boots from the arm64-gate build, overlay this
 # tree's proto area onto it, register the joyent drivers, and wrap the result

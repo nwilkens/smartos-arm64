@@ -11,6 +11,10 @@
 #
 
 #
+# Copyright 2026 Edgecast Cloud LLC.
+#
+
+#
 # Build illumos-joyent for aarch64 with the arm64-gate toolchain and sysroot.
 #
 #	build.sh [-c]		-c: remove all build output first

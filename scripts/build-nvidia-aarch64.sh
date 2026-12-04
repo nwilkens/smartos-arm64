@@ -11,6 +11,10 @@
 #
 
 #
+# Copyright 2026 Edgecast Cloud LLC.
+#
+
+#
 # Cross-build the NVIDIA illumos kernel modules for aarch64 from the checkout
 # in $SRC (branch aarch64), check them against the aarch64 kernel in the
 # illumos proto area, and collect the result in $TOP/out/aarch64.

@@ -11,6 +11,10 @@
 #
 
 #
+# Copyright 2026 Edgecast Cloud LLC.
+#
+
+#
 # Native zone smoke test for the spark-joyent image: create a zones pool,
 # then configure, install and boot a joyent-minimal zone with zonecfg and
 # zoneadm only.

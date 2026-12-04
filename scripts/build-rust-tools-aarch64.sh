@@ -11,6 +11,10 @@
 #
 
 #
+# Copyright 2026 Edgecast Cloud LLC.
+#
+
+#
 # Cross-build the smartos-live src/rust workspace for aarch64-unknown-illumos
 # on an x86_64 illumos host and collect the binaries in out/aarch64.
 #
