@@ -58,5 +58,5 @@ Known shortcuts in the kernel tree are listed in
 
 ## Licence
 
-A licence for the scripts and documents in this repository has not been
-chosen yet. Patches carry the licence of the tree they apply to.
+CDDL 1.0, the same as smartos-live. See [LICENSE](LICENSE). Patches carry the
+licence of the tree they apply to.
