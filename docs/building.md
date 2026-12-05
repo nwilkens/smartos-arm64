@@ -43,6 +43,23 @@ an ITS, and an NVMe disk. That is close enough to the Spark to catch most boot
 problems. Do not run QEMU and a nightly build at the same time on a small
 host: both use a lot of `/tmp`.
 
+## Testing on the DGX Spark
+
+`scripts/spark/` has the loop used during bring-up. Copy
+`spark.conf.example` to `spark.conf` and fill it in. `spark.conf` is not
+committed.
+
+- `spark-boot.sh NAME` writes the build host's image to the USB stick, turns
+  on the SMMU for the GPU, boots illumos once and saves the SMMU log.
+- `spark-gpu-test.sh NAME` installs the NVIDIA modules and firmware, opens
+  and closes the GPU, and runs `nvsmi` and the UVM self-tests.
+- `hwdump.sh` is a read-only hardware inventory to run on a machine's Linux,
+  for preparing drivers for hardware that is not at hand.
+
+A cycle takes about five minutes. The firmware resets the SMMUs on every
+reset, and the boot entry is one-shot, so a bad build returns to the
+installed Linux by itself.
+
 ## Booting the DGX Spark
 
 1. Disable Secure Boot in the firmware setup.

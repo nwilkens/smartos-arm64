@@ -65,6 +65,15 @@ ATS, and its virtio devices are not behind the SMMU unless created with
 Pure logic (page tables, the I/O address rules, parsers, command encodings)
 is also tested as ordinary programs built from the driver sources.
 
+## Reviews
+
+Every change was reviewed against the SMMUv3 and IORT specifications by an
+independent reviewer, in eight rounds. Each round's findings were fixed or
+written down here before the next hardware run. The fixes included the
+failure paths of the takeover, coherency and cache attributes, the stream
+table update sequence, the event queue, revocation that fails, handle
+lifetime in the root nexus, and the order of enabling and disabling ATS.
+
 ## Not done
 
 - Any device other than the GPU on real hardware.
@@ -72,6 +81,13 @@ is also tested as ordinary programs built from the driver sources.
   with it is unknown.
 - Shrinking the set of stream IDs in bypass to the devices that exist. That
   needs a hook where the PCI framework initializes a function.
+- After a revocation fails, the root nexus keeps the mapping's record but does
+  not hold the backing pages itself.
+- PCI bridge windows are matched to a domain by PCI segment only, not by bus
+  range, so a segment with several bridges is not handled.
+- Resources are capped per device, not charged system-wide or per zone.
+- A one-page mapping has no guard page after it.
 - `ddi_dma_mem_alloc` still applies a driver's address limits to the physical
   pages of a translated device.
 - Stage 2, PRI, shared virtual addressing.
+- Manual pages for `smmu` and `rtge`.

@@ -8,7 +8,7 @@ This repository holds the build scripts, patches for the bootstrap tree, and
 notes. The kernel and driver source lives in the repositories listed under
 [Repositories](#repositories).
 
-A 45 second clip of the system running is in
+A 50 second clip of the system running is in
 [media/smartos-dgx-spark.mp4](media/smartos-dgx-spark.mp4). The command
 output in it was captured from the machine.
 
@@ -85,7 +85,8 @@ into reviewable branches, and the SMMU driver in it is still under review.
 ## Layout
 
 - `scripts/` build and image scripts. They assume the layout described in
-  [docs/building.md](docs/building.md).
+  [docs/building.md](docs/building.md). `scripts/spark/` boots and tests
+  the DGX Spark.
 - `patches/` changes to `richlowe/arm64-gate` that are not upstream.
 - `docs/` build steps, hardware notes, status of each area.
 - `tools/nvsmi/` an early copy of the GPU query tool.

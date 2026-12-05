@@ -1,0 +1,45 @@
+#
+# This file and its contents are supplied under the terms of the
+# Common Development and Distribution License ("CDDL"), version 1.0.
+# You may only use this file in accordance with the terms of version
+# 1.0 of the CDDL.
+#
+# A full copy of the text of the CDDL should have accompanied this
+# source.  A copy of the CDDL is also available via the Internet at
+# http://www.illumos.org/license/CDDL.
+#
+
+#
+# Copyright 2026 Edgecast Cloud LLC.
+#
+
+# Settings for the scripts in this directory.  Copy to spark.conf and edit.
+
+# The DGX Spark.  Its installed Linux and the USB-booted illumos share an
+# address.
+SPARK_HOST=spark.example
+SPARK_LINUX_USER=admin
+SPARK_KEY=$HOME/.ssh/id_ed25519
+
+# The USB stick, as the installed Linux sees it.  The image is written only
+# if the device's vendor matches.
+USB_DEV=/dev/sda
+USB_VENDOR=Lexar
+USB_MNT=/mnt/sparkusb
+
+# The firmware boot entry for the USB stick (efibootmgr), booted once.
+USB_BOOT_ENTRY=0004
+
+# The illumos build host and the image it produces.
+BUILD_HOST=root@build.example
+BUILD_KEY=$HOME/.ssh/id_ed25519
+BUILD_IMAGE=/build/joyent-arm64/out/spark-usb.img
+
+# NVIDIA modules, their .conf files and devlink.tab, and the GSP firmware.
+NV_DIR=$HOME/spark/nv
+NV_FW_DIR=$HOME/spark/nv/fw
+NV_VERSION=615.71.09
+NV_TOOLS_DIR=$HOME/spark/tools
+
+# Where logs are kept.
+LOG_DIR=$HOME/spark/logs
