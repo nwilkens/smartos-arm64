@@ -29,15 +29,17 @@ Working on the DGX Spark:
 - `smmu`, a new Arm SMMUv3 driver, with stage 1 translation and PCIe ATS for
   a selected device. See [docs/smmu.md](docs/smmu.md).
 - The GB10 GPU initializes under the illumos port of NVIDIA's open kernel
-  modules, behind the SMMU, and answers queries from user space. See
-  [docs/gpu.md](docs/gpu.md).
-- `nvsmi`, a small tool in Rust that queries the NVIDIA driver directly.
-  Source in [tools/nvsmi](tools/nvsmi).
+  modules, behind the SMMU. It answers queries from user space and runs
+  command and copy-engine work: the 17 UVM self-tests that were run all
+  pass. See [docs/gpu.md](docs/gpu.md).
+- `nvsmi` and `uvmtest`, small tools in Rust that talk to the NVIDIA driver
+  directly. See [tools](tools).
 
 Not working or not started:
 
-- GPU workloads. The three NVIDIA modules load, but nothing has run on the
-  GPU, and there is no CUDA or other user space for illumos on Arm.
+- GPU compute from user space. There is no CUDA or other GPU user space for
+  illumos on Arm, so nothing beyond the driver's own self-tests runs on the
+  GPU yet.
 - The SMMU for any device other than the GPU. NVMe and Ethernet still run
   with their SMMU left as the firmware set it.
 - The four ConnectX-7 ports. `mlxcx` is not built for arm64 and does not list
@@ -60,7 +62,7 @@ This work:
 | --- | --- |
 | Kernel: boot fixes, `rtge`, PCI fixes, zone enablement, the `smmu` driver | [nwilkens/illumos-joyent, branch `arm64/spark-wip`](https://github.com/nwilkens/illumos-joyent/tree/arm64/spark-wip) |
 | NVIDIA open kernel modules, illumos port for arm64 | [nwilkens/open-gpu-kernel-modules, branch `illumos-aarch64`](https://github.com/nwilkens/open-gpu-kernel-modules/tree/illumos-aarch64) |
-| `nvsmi` | [tools/nvsmi](tools/nvsmi) here; its home is [`kernel-illumos/tools/nvsmi`](https://github.com/nwilkens/open-gpu-kernel-modules/tree/illumos-aarch64/kernel-illumos/tools/nvsmi) in the driver tree |
+| `nvsmi`, `uvmtest` | [`kernel-illumos/tools`](https://github.com/nwilkens/open-gpu-kernel-modules/tree/illumos-aarch64/kernel-illumos/tools) in the driver tree; an early copy of `nvsmi` is in [tools/nvsmi](tools/nvsmi) |
 | SmartOS tools in Rust | [nwilkens/smartos-live, branch `rust-node-eradication`](https://github.com/nwilkens/smartos-live/tree/rust-node-eradication) |
 | Build scripts, patches, notes | this repository |
 
@@ -86,7 +88,7 @@ into reviewable branches, and the SMMU driver in it is still under review.
   [docs/building.md](docs/building.md).
 - `patches/` changes to `richlowe/arm64-gate` that are not upstream.
 - `docs/` build steps, hardware notes, status of each area.
-- `tools/nvsmi/` the GPU query tool.
+- `tools/nvsmi/` an early copy of the GPU query tool.
 - `media/` the clip.
 
 ## Licence

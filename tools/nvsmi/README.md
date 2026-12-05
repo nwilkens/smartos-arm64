@@ -1,5 +1,9 @@
 # nvsmi
 
+An early copy. The current version, and `uvmtest`, are in
+[`kernel-illumos/tools`](https://github.com/nwilkens/open-gpu-kernel-modules/tree/illumos-aarch64/kernel-illumos/tools)
+in the driver tree.
+
 A small tool for illumos that queries an NVIDIA GPU through the control
 interface of NVIDIA's open kernel modules. It talks to the driver directly
 and needs no NVIDIA library.

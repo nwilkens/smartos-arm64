@@ -25,13 +25,36 @@ built for aarch64.
       pid 101625   0 MiB  (nvsmi)
   ```
 
+## GPU work
+
+`nvidia_uvm` contains self-tests that create GPU channels, submit command
+buffers, run the copy engine and build GPU page tables. `uvmtest` runs them
+through the driver. All 17 that were chosen as safe pass on the GB10, behind
+the SMMU with translation and ATS:
+
+```
+PASS  gpu_ref_count, pmm_query, pma_stats, gpu_time
+PASS  rng_sanity, rb_tree_directed, range_tree_directed,
+      range_allocator_sanity, perf_utils_sanity, kvmalloc, page_tree
+PASS  rm_mem_sanity, host_sanity, tracker_sanity, push_sanity,
+      ce_sanity, mem_sanity
+```
+
+`ce_sanity` has the GPU copy and fill memory and checks the result.
+`push_sanity` and `host_sanity` submit commands through a channel and wait on
+semaphores the GPU writes. A run makes about 34,000 DMA mappings through the
+SMMU; all are released, with no SMMU faults.
+
+The tests are off by default. They are enabled with
+`uvm_enable_builtin_tests=1;` in `/kernel/drv/nvidia_uvm.conf`, and then only
+a process with `sys_config` (root in the global zone) can run them.
+
 ## What does not
 
-- No workload has run on the GPU.
-- `nvidia_modeset` and `nvidia_uvm` load and their device nodes open, but
-  nothing has used them yet.
-- NVIDIA ships no user space for illumos on Arm, and lx zones do not exist on
-  arm64, so Linux binaries cannot be used.
+- NVIDIA ships no GPU user space for illumos on Arm, and lx zones do not
+  exist on arm64, so Linux binaries cannot be used. Nothing beyond the
+  driver's self-tests runs on the GPU.
+- Multi-GPU and peer paths in UVM are not supported by the illumos layer.
 
 ## Why it needed an SMMU driver
 
@@ -63,6 +86,15 @@ layer (`kernel-illumos/`) and two makefiles:
 - Find NVSwitch devices on the driver's instance list. Walking the device
   tree from attach deadlocks.
 - Allocate memory without an address limit when an IOMMU remaps the device.
+- Keep the alignment of the physical address in the device address, up to
+  2 MB; the driver checks huge-page alignment of device addresses.
+- Ask the SMMU driver whether DMA is translated.
+- In UVM: coherent DMA allocations, and `virt_to_page` for UVM's own pages.
+
+Two kernel changes were also needed for UVM: the root nexus now honours the
+firmware's `dma-coherent` marking, so mappings of cached memory need no cache
+maintenance, and `ddi_dma_sync` still issues a barrier on arm64 when it has
+no maintenance to do, because illumos drivers rely on it for ordering.
 
 The driver detects IOMMU remapping by itself at attach, by binding a page and
 comparing the address it gets with the physical address.

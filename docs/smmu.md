@@ -53,6 +53,9 @@ On the DGX Spark, with only the GPU's SMMU enabled:
 - Full ATS; the GPU's firmware boots and the NVIDIA driver initializes.
 - Open and close cycles of the GPU with no events or command errors, which
   covers map, unmap and invalidation of the device's translation cache.
+- NVIDIA's UVM self-tests on the GPU: about 34,000 mappings per run, all
+  released, no faults. The slowest invalidation of the SMMU's and the GPU's
+  caches took about 1 ms.
 
 Under QEMU's emulated SMMUv3: fault reporting, rate limiting, and real DMA
 through translation for an NVMe device and an e1000e. QEMU does not emulate
