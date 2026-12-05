@@ -6,7 +6,7 @@ ACPI firmware).
 
 This repository holds the build scripts, patches for the bootstrap tree, and
 notes. The kernel and driver source lives in the repositories listed under
-"Source trees".
+[Repositories](#repositories).
 
 A 45 second clip of the system running is in
 [media/smartos-dgx-spark.mp4](media/smartos-dgx-spark.mp4). The command
@@ -52,17 +52,29 @@ Known shortcuts in the kernel tree are listed in
 [docs/known-hacks.md](docs/known-hacks.md). Open security questions are in
 [docs/security.md](docs/security.md).
 
-## Source trees
+## Repositories
+
+This work:
 
 | What | Where |
 | --- | --- |
-| arm64 port of illumos (upstream of this work) | `richlowe/illumos-gate`, branch `arm64-gate` |
-| ACPI platform support for the port | `r1mikey/illumos-gate` |
-| Bootstrap, toolchain and sysroot | `richlowe/arm64-gate` |
-| Kernel for this work, including `rtge` and `smmu` | [`nwilkens/illumos-joyent`, branch `arm64/spark-wip`](https://github.com/nwilkens/illumos-joyent/tree/arm64/spark-wip) |
-| NVIDIA open kernel modules, illumos port for arm64 | [`nwilkens/open-gpu-kernel-modules`, branch `illumos-aarch64`](https://github.com/nwilkens/open-gpu-kernel-modules/tree/illumos-aarch64) |
-| `nvsmi` | [tools/nvsmi](tools/nvsmi) in this repository; its home is `kernel-illumos/tools/nvsmi` in the driver tree |
-| SmartOS tools in Rust | `nwilkens/smartos-live`, branch `rust-node-eradication` |
+| Kernel: boot fixes, `rtge`, PCI fixes, zone enablement, the `smmu` driver | [nwilkens/illumos-joyent, branch `arm64/spark-wip`](https://github.com/nwilkens/illumos-joyent/tree/arm64/spark-wip) |
+| NVIDIA open kernel modules, illumos port for arm64 | [nwilkens/open-gpu-kernel-modules, branch `illumos-aarch64`](https://github.com/nwilkens/open-gpu-kernel-modules/tree/illumos-aarch64) |
+| `nvsmi` | [tools/nvsmi](tools/nvsmi) here; its home is [`kernel-illumos/tools/nvsmi`](https://github.com/nwilkens/open-gpu-kernel-modules/tree/illumos-aarch64/kernel-illumos/tools/nvsmi) in the driver tree |
+| SmartOS tools in Rust | [nwilkens/smartos-live, branch `rust-node-eradication`](https://github.com/nwilkens/smartos-live/tree/rust-node-eradication) |
+| Build scripts, patches, notes | this repository |
+
+What it is built on:
+
+| What | Where |
+| --- | --- |
+| arm64 port of illumos | [richlowe/illumos-gate, branch `arm64-gate`](https://github.com/richlowe/illumos-gate/tree/arm64-gate) |
+| ACPI platform support for the port | [r1mikey/illumos-gate](https://github.com/r1mikey/illumos-gate) |
+| Bootstrap, toolchain and sysroot | [richlowe/arm64-gate](https://github.com/richlowe/arm64-gate) |
+| illumos-joyent, the SmartOS kernel | [TritonDataCenter/illumos-joyent](https://github.com/TritonDataCenter/illumos-joyent) |
+| SmartOS | [TritonDataCenter/smartos-live](https://github.com/TritonDataCenter/smartos-live) |
+| NVIDIA open GPU kernel modules | [NVIDIA/open-gpu-kernel-modules](https://github.com/NVIDIA/open-gpu-kernel-modules) |
+| FreeBSD, source of the `rge` and SMMU drivers that were ported | [freebsd/freebsd-src](https://github.com/freebsd/freebsd-src) |
 
 The kernel branch is a work in progress snapshot. It includes the shortcuts
 in [docs/known-hacks.md](docs/known-hacks.md), its history will be rewritten
