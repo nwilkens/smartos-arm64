@@ -88,13 +88,17 @@ layer (`kernel-illumos/`) and two makefiles:
 - Allocate memory without an address limit when an IOMMU remaps the device.
 - Keep the alignment of the physical address in the device address, up to
   2 MB; the driver checks huge-page alignment of device addresses.
-- Ask the SMMU driver whether DMA is translated.
+- Ask the SMMU driver whether DMA is translated. On arm64 the `nvidia` and
+  `nvidia_uvm` modules depend on `drv/smmu`, so an image that carries the
+  NVIDIA driver must carry the SMMU driver too, even on hardware without an
+  SMMU.
 - In UVM: coherent DMA allocations, and `virt_to_page` for UVM's own pages.
 
-Two kernel changes were also needed for UVM: the root nexus now honours the
+Kernel changes were also needed for UVM: the root nexus now honours the
 firmware's `dma-coherent` marking, so mappings of cached memory need no cache
 maintenance, and `ddi_dma_sync` still issues a barrier on arm64 when it has
-no maintenance to do, because illumos drivers rely on it for ordering.
+no maintenance to do, because illumos drivers rely on it for ordering. NVMe
+reads went from 1.9 to 2.5 GiB/s as a side effect, with identical data.
 
 The driver detects IOMMU remapping by itself at attach, by binding a page and
 comparing the address it gets with the physical address.
