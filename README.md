@@ -36,9 +36,8 @@ Working on the DGX Spark:
 
 Not working or not started:
 
-- GPU workloads. Only the core `nvidia` module has been run; `nvidia_modeset`
-  and `nvidia_uvm` have not been tried on arm64, and there is no CUDA or
-  other user space for illumos on Arm.
+- GPU workloads. The three NVIDIA modules load, but nothing has run on the
+  GPU, and there is no CUDA or other user space for illumos on Arm.
 - The SMMU for any device other than the GPU. NVMe and Ethernet still run
   with their SMMU left as the firmware set it.
 - The four ConnectX-7 ports. `mlxcx` is not built for arm64 and does not list
@@ -60,10 +59,14 @@ Known shortcuts in the kernel tree are listed in
 | arm64 port of illumos (upstream of this work) | `richlowe/illumos-gate`, branch `arm64-gate` |
 | ACPI platform support for the port | `r1mikey/illumos-gate` |
 | Bootstrap, toolchain and sysroot | `richlowe/arm64-gate` |
-| Kernel for this work, including `rtge` and `smmu` | `nwilkens/illumos-joyent` (branches to be published) |
-| NVIDIA open kernel modules, illumos port | not yet published |
-| `nvsmi` | [tools/nvsmi](tools/nvsmi) in this repository |
+| Kernel for this work, including `rtge` and `smmu` | [`nwilkens/illumos-joyent`, branch `arm64/spark-wip`](https://github.com/nwilkens/illumos-joyent/tree/arm64/spark-wip) |
+| NVIDIA open kernel modules, illumos port for arm64 | [`nwilkens/open-gpu-kernel-modules`, branch `illumos-aarch64`](https://github.com/nwilkens/open-gpu-kernel-modules/tree/illumos-aarch64) |
+| `nvsmi` | [tools/nvsmi](tools/nvsmi) in this repository; its home is `kernel-illumos/tools/nvsmi` in the driver tree |
 | SmartOS tools in Rust | `nwilkens/smartos-live`, branch `rust-node-eradication` |
+
+The kernel branch is a work in progress snapshot. It includes the shortcuts
+in [docs/known-hacks.md](docs/known-hacks.md), its history will be rewritten
+into reviewable branches, and the SMMU driver in it is still under review.
 
 ## Layout
 

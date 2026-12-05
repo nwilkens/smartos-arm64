@@ -8,7 +8,7 @@ built for aarch64.
 
 ## What works
 
-- The `nvidia` module loads and attaches.
+- The `nvidia`, `nvidia_modeset` and `nvidia_uvm` modules load on arm64.
 - Opening the device boots the GPU's firmware and the driver initializes
   (`RmInitAdapter succeeded`).
 - A user space client can query it. Output of `nvsmi` on the machine:
@@ -28,7 +28,8 @@ built for aarch64.
 ## What does not
 
 - No workload has run on the GPU.
-- `nvidia_modeset` and `nvidia_uvm` have not been loaded on arm64.
+- `nvidia_modeset` and `nvidia_uvm` load and their device nodes open, but
+  nothing has used them yet.
 - NVIDIA ships no user space for illumos on Arm, and lx zones do not exist on
   arm64, so Linux binaries cannot be used.
 
