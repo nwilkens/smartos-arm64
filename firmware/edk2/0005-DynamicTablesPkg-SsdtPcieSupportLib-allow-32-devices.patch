@@ -1,0 +1,20 @@
+diff -ru a/DynamicTablesPkg/Library/Common/SsdtPcieSupportLib/SsdtPcieSupportLib.c b/DynamicTablesPkg/Library/Common/SsdtPcieSupportLib/SsdtPcieSupportLib.c
+--- a/DynamicTablesPkg/Library/Common/SsdtPcieSupportLib/SsdtPcieSupportLib.c
++++ b/DynamicTablesPkg/Library/Common/SsdtPcieSupportLib/SsdtPcieSupportLib.c
+@@ -2,6 +2,7 @@
+   SSDT PCIe Support Library.
+ 
+   Copyright (c) 2021 - 2022, Arm Limited. All rights reserved.<BR>
++  Copyright 2026 Edgecast Cloud LLC.
+ 
+   SPDX-License-Identifier: BSD-2-Clause-Patent
+ 
+@@ -75,7 +76,7 @@
+   LastIndex = MappingTable->LastIndex;
+ 
+   // There are at most 32 devices on a Pci bus.
+-  if (LastIndex >= 32) {
++  if (LastIndex > 32) {
+     ASSERT (0);
+     return EFI_INVALID_PARAMETER;
+   }

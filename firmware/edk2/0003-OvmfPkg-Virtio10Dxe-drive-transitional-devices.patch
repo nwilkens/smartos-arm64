@@ -1,0 +1,107 @@
+diff -ru a/OvmfPkg/OvmfPkg.dec b/OvmfPkg/OvmfPkg.dec
+--- a/OvmfPkg/OvmfPkg.dec
++++ b/OvmfPkg/OvmfPkg.dec
+@@ -511,6 +511,11 @@
+   ## This feature flag indicates the firmware build needs the qemu variable service.
+   gUefiOvmfPkgTokenSpaceGuid.PcdQemuVarsRequire|FALSE|BOOLEAN|0x77
+ 
++  ## Whether Virtio10Dxe also drives transitional virtio PCI devices, through
++  #  their modern interface.  Platforms that set this should not include
++  #  VirtioPciDeviceDxe.
++  gUefiOvmfPkgTokenSpaceGuid.PcdVirtio10Transitional|FALSE|BOOLEAN|0x82
++
+   ## Informs modules whether the platform firmware supports Standalone MM.
+   #
+   gUefiOvmfPkgTokenSpaceGuid.PcdStandaloneMmEnable|FALSE|BOOLEAN|0x100065
+diff -ru a/OvmfPkg/Virtio10Dxe/Virtio10.c b/OvmfPkg/Virtio10Dxe/Virtio10.c
+--- a/OvmfPkg/Virtio10Dxe/Virtio10.c
++++ b/OvmfPkg/Virtio10Dxe/Virtio10.c
+@@ -1,8 +1,10 @@
+ /** @file
+-  A non-transitional driver for VirtIo 1.0 PCI devices.
++  A driver for VirtIo 1.0 PCI devices, which also drives transitional devices
++  through their modern interface.
+ 
+   Copyright (C) 2016, Red Hat, Inc.
+   Copyright (C) 2017, AMD Inc, All rights reserved.<BR>
++  Copyright 2026 Edgecast Cloud LLC.
+ 
+   SPDX-License-Identifier: BSD-2-Clause-Patent
+ **/
+@@ -1041,6 +1043,21 @@
+     }
+   }
+ 
++  //
++  // A transitional device also has the modern capabilities.  Platforms whose
++  // PCI I/O window cannot be reached through the legacy I/O BAR, such as
++  // arm64 bhyve with its 32-bit port addresses, drive it here instead.
++  //
++  if (FeaturePcdGet (PcdVirtio10Transitional) &&
++      (Pci.Hdr.VendorId == VIRTIO_VENDOR_ID) &&
++      (Pci.Hdr.DeviceId >= 0x1000) &&
++      (Pci.Hdr.DeviceId <= 0x103F) &&
++      (Pci.Hdr.RevisionID == 0x00) &&
++      ((Pci.Hdr.Status & EFI_PCI_STATUS_CAPABILITY) != 0))
++  {
++    Status = EFI_SUCCESS;
++  }
++
+ CloseProtocol:
+   gBS->CloseProtocol (
+          DeviceHandle,
+@@ -1065,6 +1082,7 @@
+   EFI_STATUS      Status;
+   PCI_TYPE00      Pci;
+   UINT64          SetAttributes;
++  UINT64          Features;
+ 
+   Device = AllocateZeroPool (sizeof *Device);
+   if (Device == NULL) {
+@@ -1097,7 +1115,11 @@
+     goto ClosePciIo;
+   }
+ 
+-  Device->VirtIo.SubSystemDeviceId = Pci.Hdr.DeviceId - 0x1040;
++  if (Pci.Hdr.DeviceId >= 0x1040) {
++    Device->VirtIo.SubSystemDeviceId = Pci.Hdr.DeviceId - 0x1040;
++  } else {
++    Device->VirtIo.SubSystemDeviceId = Pci.Device.SubsystemID;
++  }
+ 
+   Status = ParseCapabilities (Device);
+   if (EFI_ERROR (Status)) {
+@@ -1127,6 +1149,23 @@
+                             );
+   if (EFI_ERROR (Status)) {
+     goto ClosePciIo;
++  }
++
++  //
++  // A legacy-only device can have other PCI capabilities, so check that a
++  // transitional device really offers the modern interface.
++  //
++  if (Pci.Hdr.DeviceId < 0x1040) {
++    if (!Device->CommonConfig.Exists || !Device->NotifyConfig.Exists) {
++      Status = EFI_UNSUPPORTED;
++      goto RestorePciAttributes;
++    }
++
++    Status = Virtio10GetDeviceFeatures (&Device->VirtIo, &Features);
++    if (EFI_ERROR (Status) || ((Features & VIRTIO_F_VERSION_1) == 0)) {
++      Status = EFI_UNSUPPORTED;
++      goto RestorePciAttributes;
++    }
+   }
+ 
+   Status = gBS->InstallProtocolInterface (
+diff -ru a/OvmfPkg/Virtio10Dxe/Virtio10.inf b/OvmfPkg/Virtio10Dxe/Virtio10.inf
+--- a/OvmfPkg/Virtio10Dxe/Virtio10.inf
++++ b/OvmfPkg/Virtio10Dxe/Virtio10.inf
+@@ -35,3 +35,6 @@
+ [Protocols]
+   gEfiPciIoProtocolGuid     ## TO_START
+   gVirtioDeviceProtocolGuid ## BY_START
++
++[FeaturePcd]
++  gUefiOvmfPkgTokenSpaceGuid.PcdVirtio10Transitional ## CONSUMES

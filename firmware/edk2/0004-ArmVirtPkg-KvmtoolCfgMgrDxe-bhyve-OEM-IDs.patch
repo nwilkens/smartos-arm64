@@ -1,0 +1,67 @@
+diff -ru a/ArmVirtPkg/KvmtoolCfgMgrDxe/AslTables/Dsdt.asl b/ArmVirtPkg/KvmtoolCfgMgrDxe/AslTables/Dsdt.asl
+--- a/ArmVirtPkg/KvmtoolCfgMgrDxe/AslTables/Dsdt.asl
++++ b/ArmVirtPkg/KvmtoolCfgMgrDxe/AslTables/Dsdt.asl
+@@ -2,11 +2,16 @@
+   Differentiated System Description Table Fields (DSDT)
+ 
+   Copyright (c) 2021 - 2022, ARM Ltd. All rights reserved.<BR>
++  Copyright 2026 Edgecast Cloud LLC.
+     SPDX-License-Identifier: BSD-2-Clause-Patent
+ 
+ **/
+ 
++#ifdef CFG_MGR_BHYVE
++DefinitionBlock ("DsdtTable.aml", "DSDT", 2, "BHYVE", "BVDSDT", 1) {
++#else
+ DefinitionBlock ("DsdtTable.aml", "DSDT", 2, "ARMLTD", "ARM-KVMT", 1) {
++#endif
+   Scope (_SB) {
+     //
+     // Most ACPI tables for Kvmtool firmware are
+diff -ru a/ArmVirtPkg/KvmtoolCfgMgrDxe/ConfigurationManager.c b/ArmVirtPkg/KvmtoolCfgMgrDxe/ConfigurationManager.c
+--- a/ArmVirtPkg/KvmtoolCfgMgrDxe/ConfigurationManager.c
++++ b/ArmVirtPkg/KvmtoolCfgMgrDxe/ConfigurationManager.c
+@@ -831,10 +831,17 @@
+         }
+ 
+         CopyMem (
+-          &PlatformRepo->CmAcpiTableActive[ActiveCount++],
++          &PlatformRepo->CmAcpiTableActive[ActiveCount],
+           &PlatformRepo->CmAcpiTableList[Index],
+           sizeof (PlatformRepo->CmAcpiTableList[0])
+           );
++#ifdef CFG_MGR_BHYVE
++        PlatformRepo->CmAcpiTableActive[ActiveCount].OemTableId =
++          CFG_MGR_OEM_TABLE_ID (
++            PlatformRepo->CmAcpiTableList[Index].AcpiTableSignature
++            );
++#endif
++        ActiveCount++;
+       }
+ 
+       Status = HandleCmObject (
+diff -ru a/ArmVirtPkg/KvmtoolCfgMgrDxe/ConfigurationManager.h b/ArmVirtPkg/KvmtoolCfgMgrDxe/ConfigurationManager.h
+--- a/ArmVirtPkg/KvmtoolCfgMgrDxe/ConfigurationManager.h
++++ b/ArmVirtPkg/KvmtoolCfgMgrDxe/ConfigurationManager.h
+@@ -25,9 +25,20 @@
+ #define CONFIGURATION_MANAGER_REVISION  CREATE_REVISION (1, 0)
+ 
+ ///
+-/// The OEM ID
++/// The OEM ID.  For bhyve, the IDs of bhyve's own ACPI tables on x86: OEM ID
++/// "BHYVE " and OEM table ID "BV" followed by the signature.
+ ///
++#ifdef CFG_MGR_BHYVE
++#define CFG_MGR_OEM_ID  { 'B', 'H', 'Y', 'V', 'E', ' ' }
++#define CFG_MGR_OEM_TABLE_ID(Signature)                         \
++          SIGNATURE_64 (                                        \
++            'B', 'V', (CHAR8)(Signature), (CHAR8)((Signature) >> 8), \
++            (CHAR8)((Signature) >> 16), (CHAR8)((Signature) >> 24), \
++            ' ', ' '                                            \
++            )
++#else
+ #define CFG_MGR_OEM_ID  { 'A', 'R', 'M', 'L', 'T', 'D' }
++#endif
+ 
+ ///
+ /// Memory address size limit. Assume the whole address space.
