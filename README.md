@@ -22,7 +22,7 @@ Working:
   persistent `zones` pool and the Rust versions of `vmadm`, `imgadm` and the
   other tools.
 - QEMU on an Apple Silicon Mac. See [docs/mac.md](docs/mac.md).
-- lx zones: Alpine and Ubuntu userlands run. Kernel DTrace, and so the lx
+- LX zones: Alpine and Ubuntu userlands run. Kernel DTrace, and so the lx
   tracing that depends on it, does not.
 - bhyve on the DGX Spark: Debian guests through `vmadm`, FreeBSD by hand. It
   needs a CPU with VHE and a kernel that starts at EL2.

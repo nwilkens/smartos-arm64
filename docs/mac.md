@@ -9,11 +9,12 @@ The terminal becomes the SmartOS console. In setup, use `dhcp` for the admin
 address and accept the suggested disk. The system installs and reboots; log in
 as root. Your install is kept in `smartos-vm/`.
 
-- Leave the VM with `poweroff`, or with Ctrl-a and then x.
+- To exit, press Ctrl-a, let go, then press x. That stops the VM at once; use
+  `poweroff` when you can.
 - `ssh -p 2222 root@localhost` works once setup is done.
 - `NCPU=8 MEM=16g mac/run-mac.sh ...` gives the VM more than 4 CPUs and 4 GB.
 
-## A Linux zone
+## An LX zone
 
 Copy `mac/alpine-zone.sh` into the VM and run it:
 
@@ -22,7 +23,7 @@ scp -P 2222 mac/alpine-zone.sh root@localhost:/var/tmp/
 ssh -p 2222 root@localhost bash /var/tmp/alpine-zone.sh
 ```
 
-It downloads Alpine Linux, checks it, makes an image and creates an lx zone
+It downloads Alpine Linux, checks it, makes an image and creates an LX zone
 with networking. It ends by printing the `zlogin` command for the zone.
 
 ## Limits
