@@ -9,8 +9,7 @@ The terminal becomes the SmartOS console. In setup, use `dhcp` for the admin
 address and accept the suggested disk. The system installs and reboots; log in
 as root. Your install is kept in `smartos-vm/`.
 
-- To exit, press Ctrl-a, let go, then press x. That stops the VM at once; use
-  `poweroff` when you can.
+- `Ctrl-a x` exits. `poweroff` shuts down cleanly.
 - `ssh -p 2222 root@localhost` works once setup is done.
 - `NCPU=8 MEM=16g mac/run-mac.sh ...` gives the VM more than 4 CPUs and 4 GB.
 
