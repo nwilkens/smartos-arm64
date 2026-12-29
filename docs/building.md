@@ -21,6 +21,9 @@ cd smartos-arm64
 The image ends up in `/build/smartos-arm64/smartos-live/output-usb/`. Set
 `WORK` to build somewhere else.
 
+The script builds fixed commits. `LATEST=1 ./build.sh` takes the newest commit of
+each branch the first time it fetches the sources.
+
 The first run also builds the cross compiler. Run `./build.sh` again after a
 failure or a change; it skips the parts that are finished. To run one part, name
 it:

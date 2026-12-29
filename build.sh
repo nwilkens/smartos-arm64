@@ -23,6 +23,10 @@
 # arguments, all of them.  Finished toolchain, rust and firmware stages are
 # skipped, so running it again only rebuilds SmartOS.
 #
+# The sources are checked out at the commits below.  Set LATEST=1 to take the
+# newest commit of each branch instead.  Sources that are already there are left
+# as they are.
+#
 # Everything goes under $WORK (default /build/smartos-arm64).  The toolchain
 # has its own path built in, so the directory cannot be moved afterwards.
 
@@ -38,8 +42,13 @@ RUST=1.94.1
 RUST_SHA256=10ef11f40c970a8cbadaf75cad4ba178a247263b52787176433b34f33ece8623
 RUST_SRC_SHA256=cb3756156fe6d2d6cedad327c94ad3721b612c4cd20dfb226d7543250788b66c
 
-LIVE_URL=https://github.com/nwilkens/smartos-live.git
-LIVE_BRANCH=arm64
+# directory under smartos-live, URL, branch, commit
+SOURCES="
+. https://github.com/nwilkens/smartos-live.git arm64 58ead9b8c6c725e9a089154f34255740aec29066
+projects/illumos https://github.com/nwilkens/illumos-joyent.git arm64-smartos a6c4e0e1f157a51995ef2ca0d43df5c35297a20d
+projects/illumos-extra https://github.com/nwilkens/illumos-extra.git arm64 f408c8ee180985e300b6a8a222ce374dfe0f1416
+projects/local/mdata-client https://github.com/TritonDataCenter/mdata-client.git master b5f9dc8437c2be3824bd7f86cb2ca0edc70aea4e
+"
 
 PACKAGES="
 	archiver/gnu-tar developer/acpi developer/astdev
@@ -115,13 +124,18 @@ stage_firmware() {
 }
 
 stage_source() {
-	[[ -d $LIVE ]] || git clone -b "$LIVE_BRANCH" "$LIVE_URL" "$LIVE"
+	local dir url branch commit projects=
+	while read -r dir url branch commit; do
+		[[ -n $dir ]] || continue
+		[[ $dir == . ]] ||
+		    projects+="${dir#projects/}: $branch: $url"$'\n'
+		[[ -d $LIVE/$dir/.git ]] && continue
+		git clone -b "$branch" "$url" "$LIVE/$dir"
+		[[ -n ${LATEST:-} ]] ||
+		    git -C "$LIVE/$dir" checkout -q -B "$branch" "$commit"
+	done <<< "$SOURCES"
 	cd "$LIVE"
-	[[ -f configure-projects ]] || cat > configure-projects <<-'P'
-	illumos: arm64-smartos: https://github.com/nwilkens/illumos-joyent.git
-	illumos-extra: arm64: https://github.com/nwilkens/illumos-extra.git
-	local/mdata-client: master: https://github.com/TritonDataCenter/mdata-client.git
-	P
+	[[ -f configure-projects ]] || printf '%s' "$projects" > configure-projects
 	cat > configure-build <<-P
 	AARCH64_CROSS=$CROSS
 	AARCH64_BOOTSTRAP=$GATE/build/sysroot
