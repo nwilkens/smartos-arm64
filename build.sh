@@ -169,6 +169,16 @@ sudo -n true 2>/dev/null || die "this user needs sudo without a password"
 for s in "$@"; do
 	[[ $(type -t "stage_$s") == function ]] || die "no stage named $s"
 done
+
+# nightly(1ONBLD) keeps its temporary files in /tmp, which is limited by swap.
+if [[ " $* " == *" smartos "* ]]; then
+	tmp=$(df -k /tmp | awk 'NR == 2 { print int($4 / 1048576) }')
+	(( tmp >= 12 )) || die "/tmp has ${tmp} GB free and the build needs 12.
+Add swap, for example:
+	sudo zfs create -V 16g rpool/swap2
+	sudo swap -a /dev/zvol/dsk/rpool/swap2"
+fi
+
 for s in "$@"; do
 	say "$s"
 	( "stage_$s" )

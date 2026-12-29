@@ -8,6 +8,8 @@ illumos machine.
 
 - OmniOS r151060 on x86. Other illumos distributions have not been tried.
 - About 16 cores, 32 GB of memory and 80 GB of free disk.
+- 16 GB of swap. The build needs room in `/tmp`, and stops at the start if there
+  is too little.
 - A user that is not root and can use `sudo` without a password.
 
 ## Build
