@@ -1,4 +1,4 @@
-# Building
+# The older overlay image
 
 The build is a cross build on an x86 illumos host. It was done on OmniOS
 r151060 with 16 cores and 32 GB of memory.

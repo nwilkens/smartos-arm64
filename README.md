@@ -16,43 +16,42 @@ output in it was captured from the machine.
 
 Experimental. Single-tenant only. Do not use it for anything that matters.
 
-Working on the DGX Spark:
+Working:
 
-- The illumos-joyent kernel boots from a USB stick into a RAM-disk root.
-- 20 CPUs online, 128 GB of memory, console on the firmware framebuffer.
-- Internal NVMe is visible and readable. Nothing writes to it yet.
-- Ethernet through `rtge`, a new driver for the Realtek RTL8127, ported from
-  FreeBSD's `rge`.
-- A `joyent-minimal` zone installs and boots on a memory-backed pool.
-- The Rust rewrites of the SmartOS tools (`vmadm`, `imgadm` and others)
-  cross-compile and run.
-- `smmu`, a new Arm SMMUv3 driver, with stage 1 translation and PCIe ATS for
-  a selected device. See [docs/smmu.md](docs/smmu.md).
-- The GB10 GPU initializes under the illumos port of NVIDIA's open kernel
-  modules, behind the SMMU. It answers queries from user space and runs
-  command and copy-engine work: the 17 UVM self-tests that were run all
-  pass. See [docs/gpu.md](docs/gpu.md).
-- `nvsmi` and `uvmtest`, small tools in Rust that talk to the NVIDIA driver
-  directly. See [tools](tools).
+- A SmartOS platform image built by smartos-live, with interactive setup, a
+  persistent `zones` pool and the Rust versions of `vmadm`, `imgadm` and the
+  other tools.
+- QEMU on an Apple Silicon Mac. See [docs/mac.md](docs/mac.md).
+- lx zones: Alpine and Ubuntu userlands run. Kernel DTrace, and so the lx
+  tracing that depends on it, does not.
+- bhyve on the DGX Spark: Debian guests through `vmadm`, FreeBSD by hand. It
+  needs a CPU with VHE and a kernel that starts at EL2.
+- NVMe, virtio, Realtek RTL8127 (`rtge`) and Amazon ENA. `mlxcx`, including
+  ConnectX-7, has only been tested in loopback. `i40e` builds and has not been
+  tested on hardware.
+- Booting on EC2 Graviton, with a zones pool in memory.
+- On the DGX Spark, the GB10 GPU initializes under the illumos port of
+  NVIDIA's open kernel modules. See [docs/gpu.md](docs/gpu.md) and
+  [docs/smmu.md](docs/smmu.md).
 
 Not working or not started:
 
-- GPU compute from user space. There is no CUDA or other GPU user space for
-  illumos on Arm, so nothing beyond the driver's own self-tests runs on the
-  GPU yet.
-- The SMMU for any device other than the GPU. NVMe and Ethernet still run
-  with their SMMU left as the firmware set it.
-- The four ConnectX-7 ports. `mlxcx` is not built for arm64 and does not list
-  the ConnectX-7.
-- USB (the xHCI controllers are ACPI platform devices with no driver).
-- Persistent storage and a real `zones` pool.
-- Kernel DTrace on arm64.
-- HVM and lx zones, which do not exist on arm64.
-- A SmartOS live image built by smartos-live.
+- Native arm64 zone images and pkgsrc packages.
+- GPU compute from user space.
+- Stopping an EC2 instance cleanly, and automatic setup on EC2.
+- bhyve guests can hang under heavy disk load.
+- `/usr` can take several attempts to mount at boot, which costs a few seconds.
+- USB on the DGX Spark (the xHCI controllers are ACPI platform devices with no
+  driver).
 
 Known shortcuts in the kernel tree are listed in
 [docs/known-hacks.md](docs/known-hacks.md). Open security questions are in
 [docs/security.md](docs/security.md).
+
+## Building
+
+[docs/building.md](docs/building.md) goes from a fresh OmniOS machine to a USB
+image.
 
 ## Repositories
 
@@ -60,11 +59,14 @@ This work:
 
 | What | Where |
 | --- | --- |
-| Kernel: boot fixes, `rtge`, PCI fixes, zone enablement, the `smmu` driver | [nwilkens/illumos-joyent, branch `arm64/spark-wip`](https://github.com/nwilkens/illumos-joyent/tree/arm64/spark-wip) |
+| Kernel and system | [nwilkens/illumos-joyent, branch `arm64-smartos`](https://github.com/nwilkens/illumos-joyent/tree/arm64-smartos) |
+| Platform build and SmartOS tools | [nwilkens/smartos-live, branch `arm64`](https://github.com/nwilkens/smartos-live/tree/arm64) |
+| Third-party software | [nwilkens/illumos-extra, branch `arm64`](https://github.com/nwilkens/illumos-extra/tree/arm64) |
 | NVIDIA open kernel modules, illumos port for arm64 | [nwilkens/open-gpu-kernel-modules, branch `illumos-aarch64`](https://github.com/nwilkens/open-gpu-kernel-modules/tree/illumos-aarch64) |
-| `nvsmi`, `uvmtest` | [`kernel-illumos/tools`](https://github.com/nwilkens/open-gpu-kernel-modules/tree/illumos-aarch64/kernel-illumos/tools) in the driver tree; an early copy of `nvsmi` is in [tools/nvsmi](tools/nvsmi) |
-| SmartOS tools in Rust | [nwilkens/smartos-live, branch `rust-node-eradication`](https://github.com/nwilkens/smartos-live/tree/rust-node-eradication) |
-| Build scripts, patches, notes | this repository |
+| Build guide, firmware scripts, notes | this repository |
+
+The published test images carry a few fixes that are not in these branches
+yet.
 
 What it is built on:
 
@@ -78,17 +80,18 @@ What it is built on:
 | NVIDIA open GPU kernel modules | [NVIDIA/open-gpu-kernel-modules](https://github.com/NVIDIA/open-gpu-kernel-modules) |
 | FreeBSD, source of the `rge` and SMMU drivers that were ported | [freebsd/freebsd-src](https://github.com/freebsd/freebsd-src) |
 
-The kernel branch is a work in progress snapshot. It includes the shortcuts
-in [docs/known-hacks.md](docs/known-hacks.md), its history will be rewritten
-into reviewable branches, and the SMMU driver in it is still under review.
+The kernel branch is a work in progress. Its history will be rewritten into
+reviewable branches.
 
 ## Layout
 
-- `scripts/` build and image scripts. They assume the layout described in
-  [docs/building.md](docs/building.md). `scripts/spark/` boots and tests
-  the DGX Spark.
+- `docs/` how to build, how to run on a Mac, hardware notes.
+- `mac/` runs an image in QEMU on a Mac and makes an Alpine zone in it.
+- `firmware/` builds the U-Boot and edk2 firmware for bhyve guests.
+- `scripts/` the older overlay image, described in
+  [docs/overlay-image.md](docs/overlay-image.md). `scripts/spark/` boots and
+  tests the DGX Spark.
 - `patches/` changes to `richlowe/arm64-gate` that are not upstream.
-- `docs/` build steps, hardware notes, status of each area.
 - `tools/nvsmi/` an early copy of the GPU query tool.
 - `media/` the clip.
 
