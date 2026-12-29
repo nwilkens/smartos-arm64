@@ -6,7 +6,8 @@ mac/run-mac.sh platform-<stamp>.usb.gz
 ```
 
 The terminal becomes the SmartOS console. In setup, use `dhcp` for the admin
-address and accept the suggested disk. The system installs and reboots; log in
+address, enter a DNS search domain (`local` will do) and a root password, and
+press Enter for the rest. The system installs and reboots; log in
 as root. Your install is kept in `smartos-vm/`.
 
 - `Ctrl-a x` exits. `poweroff` shuts down cleanly.
