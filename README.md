@@ -50,8 +50,8 @@ Known shortcuts in the kernel tree are listed in
 
 ## Building
 
-[docs/building.md](docs/building.md) goes from a fresh OmniOS machine to a USB
-image.
+On an x86 OmniOS machine, `./build.sh` builds everything. See
+[docs/building.md](docs/building.md).
 
 ## Repositories
 

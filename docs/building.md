@@ -6,116 +6,53 @@ illumos machine.
 
 ## What you need
 
-- OmniOS r151060 on x86. Other illumos distributions may work but have not
-  been tried.
-- About 16 cores, 32 GB of memory and 60 GB of free disk. A full build then
-  takes about 75 minutes, after the toolchain is built.
-- A build user that is not root and can use `sudo` without a password.
+- OmniOS r151060 on x86. Other illumos distributions have not been tried.
+- About 16 cores, 32 GB of memory and 80 GB of free disk.
+- A user that is not root and can use `sudo` without a password.
 
-## 1. Toolchain
-
-Follow the README of [richlowe/arm64-gate](https://github.com/richlowe/arm64-gate)
-for the packages to install, then:
-
-```
-cd /build
-git clone https://github.com/richlowe/arm64-gate
-cd arm64-gate
-make download
-make setup
-```
-
-SmartOS needs a few more packages. `developer/acpi` is for the edk2 firmware,
-the others for illumos-extra:
-
-```
-sudo pkg install archiver/gnu-tar developer/build/autoconf \
-    developer/build/automake developer/build/libtool developer/acpi
-```
-
-`make setup` gives the cross compiler (`build/cross`), a sysroot (`build/sysroot`) and
-`mkimage`. Use illumos `make` here, not GNU make.
-
-## 2. Rust
-
-Install Rust 1.94.1 for `x86_64-unknown-illumos` from
-<https://static.rust-lang.org/dist/>, with the `rust-src` component of the
-same version, into one directory, for example `/build/rust/1.94.1`:
-
-```
-./install.sh --prefix=/build/rust/1.94.1 --disable-ldconfig
-```
-
-Run that from each unpacked archive.
-
-## 3. Firmware for bhyve guests
+## Build
 
 ```
 git clone https://github.com/nwilkens/smartos-arm64
-export AARCH64_CROSS=/build/arm64-gate/build/cross
-export TOP=/build/firmware
-mkdir -p $TOP
-smartos-arm64/firmware/build_uboot.sh
-smartos-arm64/firmware/build_edk2.sh
+cd smartos-arm64
+./build.sh
 ```
 
-The files are installed in `$TOP/proto/usr/share/bhyve`. Both scripts check
-what they download against pinned commits and checksums.
+The image ends up in `/build/smartos-arm64/smartos-live/output-usb/`. Set
+`WORK` to build somewhere else.
 
-## 4. SmartOS
+The first run also builds the cross compiler. Run `./build.sh` again after a
+failure or a change; it skips the parts that are finished. To run one part, name
+it:
 
-```
-cd /build
-git clone -b arm64 https://github.com/nwilkens/smartos-live.git
-cd smartos-live
-```
+| Stage | What it does |
+| --- | --- |
+| `packages` | installs OmniOS packages |
+| `toolchain` | builds the cross compiler from [richlowe/arm64-gate](https://github.com/richlowe/arm64-gate) |
+| `rust` | installs a pinned Rust toolchain |
+| `firmware` | builds U-Boot and edk2 for bhyve guests |
+| `source` | clones and configures smartos-live |
+| `smartos` | builds the image |
 
-Create `configure-projects`:
+## Working on it
 
-```
-illumos: arm64-smartos: https://github.com/nwilkens/illumos-joyent.git
-illumos-extra: arm64: https://github.com/nwilkens/illumos-extra.git
-local/mdata-client: master: https://github.com/TritonDataCenter/mdata-client.git
-```
-
-Create `configure-build`, with your own paths:
-
-```
-AARCH64_CROSS=/build/arm64-gate/build/cross
-AARCH64_BOOTSTRAP=/build/arm64-gate/build/sysroot
-AARCH64_MKIMAGE=/build/arm64-gate/build/u-boot/tools/mkimage
-RUST_ROOT=/build/rust/1.94.1
-AARCH64_BHYVE_ROM=/build/firmware/proto/usr/share/bhyve/uboot-rom.bin
-AARCH64_BHYVE_UEFI_ROM=/build/firmware/proto/usr/share/bhyve/uefi-rom.bin
-```
-
-Then build:
+The sources are in `smartos-live/projects/` under the work directory. After
+changing something in `projects/illumos`:
 
 ```
-./configure -a aarch64
+cd /build/smartos-arm64/smartos-live
+mv 0-illumos-stamp /tmp/
 gmake world live usb
 ```
 
-Add `-d` to `configure` for a DEBUG kernel. The image is in `output-usb/`.
+That takes about 10 minutes. The log is
+`projects/illumos/log/latest/nightly.log`.
 
-One checkout builds one architecture. Without `-a aarch64`, `configure` sets
-up an x86 build; use a second checkout for that.
+For a DEBUG kernel, run `./configure -d -a aarch64` in `smartos-live` before
+building. Without `-a aarch64`, `configure` sets up an x86 build; use a
+separate checkout for that.
 
-## 5. Try it
+## Try it
 
-On an Apple Silicon Mac, with `brew install qemu`:
-
-```
-mac/run-mac.sh platform-<stamp>.usb.gz
-```
-
-See [mac.md](mac.md). On real hardware, write the unpacked image to a USB
-stick and boot from it with Secure Boot off.
-
-## If the build fails
-
-- The illumos log is `projects/illumos/log/latest/nightly.log`.
-- After changing files in `projects/illumos`, remove `0-illumos-stamp` and run
-  `gmake world live usb` again. That takes about 10 minutes.
-- The kernel build needs swap. With 32 GB of memory, do not run virtual
-  machines on the build host at the same time.
+On an Apple Silicon Mac, see [mac.md](mac.md). On real hardware, write the
+unpacked image to a USB stick and boot from it with Secure Boot off.
