@@ -25,7 +25,15 @@ make download
 make setup
 ```
 
-This gives the cross compiler (`build/cross`), a sysroot (`build/sysroot`) and
+SmartOS needs a few more packages. `developer/acpi` is for the edk2 firmware,
+the others for illumos-extra:
+
+```
+sudo pkg install archiver/gnu-tar developer/build/autoconf \
+    developer/build/automake developer/build/libtool developer/acpi
+```
+
+`make setup` gives the cross compiler (`build/cross`), a sysroot (`build/sysroot`) and
 `mkimage`. Use illumos `make` here, not GNU make.
 
 ## 2. Rust
