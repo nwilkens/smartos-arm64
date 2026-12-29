@@ -7,7 +7,8 @@ illumos machine.
 ## What you need
 
 - OmniOS r151060 on x86. Other illumos distributions have not been tried.
-- About 16 cores, 32 GB of memory and 80 GB of free disk.
+- 32 GB of memory and 40 GB of free disk. With 16 cores, the first build takes
+  a little over two hours.
 - 16 GB of swap. The build needs room in `/tmp`, and stops at the start if there
   is too little.
 - A user that is not root and can use `sudo` without a password.
@@ -26,7 +27,8 @@ The image ends up in `/build/smartos-arm64/smartos-live/output-usb/`. Set
 The script builds fixed commits. `LATEST=1 ./build.sh` takes the newest commit of
 each branch the first time it fetches the sources.
 
-The first run also builds the cross compiler. Run `./build.sh` again after a
+The first run also builds the cross compiler. The package list has not been tried
+on a fresh OmniOS install yet, so please report anything that is missing. Run `./build.sh` again after a
 failure or a change; it skips the parts that are finished. To run one part, name
 it:
 
