@@ -124,15 +124,18 @@ stage_firmware() {
 }
 
 stage_source() {
-	local dir url branch commit projects=
+	local dir url branch commit dest projects=
 	while read -r dir url branch commit; do
 		[[ -n $dir ]] || continue
-		[[ $dir == . ]] ||
-		    projects+="${dir#projects/}: $branch: $url"$'\n'
-		[[ -d $LIVE/$dir/.git ]] && continue
-		git clone -b "$branch" "$url" "$LIVE/$dir"
+		dest=$LIVE
+		if [[ $dir != . ]]; then
+			dest=$LIVE/$dir
+			projects+="${dir#projects/}: $branch: $url"$'\n'
+		fi
+		[[ -d $dest/.git ]] && continue
+		git clone -b "$branch" "$url" "$dest"
 		[[ -n ${LATEST:-} ]] ||
-		    git -C "$LIVE/$dir" checkout -q -B "$branch" "$commit"
+		    git -C "$dest" checkout -q -B "$branch" "$commit"
 	done <<< "$SOURCES"
 	cd "$LIVE"
 	[[ -f configure-projects ]] || printf '%s' "$projects" > configure-projects
