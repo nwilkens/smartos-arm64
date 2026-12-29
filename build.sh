@@ -132,10 +132,16 @@ stage_source() {
 			dest=$LIVE/$dir
 			projects+="${dir#projects/}: $branch: $url"$'\n'
 		fi
-		[[ -d $dest/.git ]] && continue
-		git clone -b "$branch" "$url" "$dest"
-		[[ -n ${LATEST:-} ]] ||
-		    git -C "$dest" checkout -q -B "$branch" "$commit"
+		# The marker comes last, so an interrupted run is not taken for a
+		# finished checkout.
+		if [[ ! -f $dest/.git/build-sh-ready ]]; then
+			[[ -d $dest/.git ]] || git clone -b "$branch" "$url" "$dest"
+			[[ -n ${LATEST:-} ]] ||
+			    git -C "$dest" checkout -q -B "$branch" "$commit"
+			touch "$dest/.git/build-sh-ready"
+		fi
+		[[ $(git -C "$dest" rev-parse HEAD) == "$commit" ]] ||
+		    echo "note: $dest is not at the pinned commit $commit"
 	done <<< "$SOURCES"
 	cd "$LIVE"
 	[[ -f configure-projects ]] || printf '%s' "$projects" > configure-projects
